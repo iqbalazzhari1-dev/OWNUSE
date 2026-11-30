@@ -87,6 +87,8 @@ th,td{text-align:left;padding:7px 6px;border-bottom:1px solid var(--line);vertic
 td .pic{width:36px;height:36px;margin:0;border-radius:7px}td .pic svg{width:22px;height:22px}
 td.r,th.r{text-align:right;font-variant-numeric:tabular-nums}
 .acts{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;margin-top:12px}
+.spin{display:inline-block;width:16px;height:16px;border:2.5px solid currentColor;border-right-color:transparent;border-radius:50%;vertical-align:-3px;margin-right:8px;animation:sp .7s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
 .okmsg{color:var(--ok);font-weight:600}
 @media(max-width:600px){
  .brand{gap:8px}.top h1{font-size:clamp(22px,6.6vw,30px)}
@@ -301,7 +303,7 @@ function qtyErr(r){
 }
 function showQ(r){ const e=qtyErr(r); const el=$("q"+r.id); if(!el)return; $("eq"+r.id).textContent=e; el.classList.toggle("bad",!!e); }
 
-$("rows").addEventListener("focusin",e=>{ if(e.target.dataset.f==="item"){ const r=rowOf(e.target); act=0; showList(r); e.target.select(); } });
+$("rows").addEventListener("focusin",e=>{ if(e.target.dataset.f==="item"){ warm(); const r=rowOf(e.target); act=0; showList(r); e.target.select(); } });
 $("rows").addEventListener("input",e=>{
   const r=rowOf(e.target); if(!r)return;
   if(e.target.dataset.f==="item"){ r.text=e.target.value; e.target.classList.remove("bad"); $("ei"+r.id).textContent=""; act=0; showList(r); }
@@ -375,8 +377,11 @@ function close(){ $("dlg").classList.remove("on"); }
 $("dlg").addEventListener("click",e=>{ if(e.target.id==="dlg"||e.target.dataset.x==="close")close(); if(e.target.dataset.x==="send")send(); if(e.target.dataset.x==="new"){ close(); rows=[]; addRow(); } });
 document.addEventListener("keydown",e=>{ if(e.key==="Escape")close(); });
 
+let lastPing=0;
+function warm(){ if(!API_URL||GAS||Date.now()-lastPing<60000)return; lastPing=Date.now(); fetch(API_URL+"?action=ping").catch(()=>{}); }
 $("go").onclick=()=>{
   if(!validate())return;
+  warm();
   const p=payload();
   dlg(`<h3 id="dT">Cek sebelum submit</h3>
    <div>Store <b>${esc(p.store)}</b> · ${esc(p.email)}<br>Disubmit oleh <b>${esc(p.nama)}</b></div>
@@ -392,15 +397,19 @@ function done(msg){
 function fail(msg){ dlg(`<h3 id="dT">Gagal</h3><p style="color:var(--red)">${esc(msg)}</p><div class="acts"><button data-x="close">Tutup</button></div>`); }
 function send(){
   const p=payload();
-  $("box").querySelector('[data-x="send"]').disabled=true;
+  const btn=$("box").querySelector('[data-x="send"]'), back=$("box").querySelector('[data-x="close"]');
+  btn.disabled=true; if(back) back.disabled=true;
+  btn.innerHTML='<span class="spin"></span>Mengirim…';
+  const slow=setTimeout(()=>{ if(btn.isConnected) btn.innerHTML='<span class="spin"></span>Masih mengirim, tunggu sebentar…'; },6000);
+  const fin=f=>(...a)=>{ clearTimeout(slow); f(...a); };
   if(GAS){
-    google.script.run.withSuccessHandler(res=>done(res||"Data tersimpan di Google Sheet."))
-      .withFailureHandler(err=>fail(err.message||err))
+    google.script.run.withSuccessHandler(fin(res=>done(res||"Data tersimpan di Google Sheet.")))
+      .withFailureHandler(fin(err=>fail(err.message||err)))
       .submitOwnuse(p);
   } else if(API_URL){
     fetch(API_URL,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(p)})
-      .then(r=>r.json()).then(res=>res.ok?done(res.message):fail(res.error||"Data tidak tersimpan."))
-      .catch(()=>fail("Tidak bisa terhubung ke Google Sheet. Cek koneksi internet lalu coba lagi."));
+      .then(r=>r.json()).then(fin(res=>res.ok?done(res.message):fail(res.error||"Data tidak tersimpan.")))
+      .catch(fin(()=>fail("Tidak bisa terhubung ke Google Sheet. Cek koneksi internet lalu coba lagi.")));
   } else {
     done(`INI HANYA HALAMAN PREVIEW — data TIDAK dikirim ke Google Sheet. Untuk submit sungguhan, buka link Web app dari Apps Script (https://script.google.com/macros/s/.../exec).`);
   }
