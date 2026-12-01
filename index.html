@@ -391,9 +391,11 @@ $("go").onclick=()=>{
    <div class="acts"><button data-x="close">Kembali</button><button class="go" data-x="send">Ya, submit</button></div>`);
 };
 function done(msg){
+  lastKey=""; lastSid="";
   dlg(`<h3 id="dT">Terkirim</h3><p class="okmsg">${esc(msg)}</p>
    <div class="acts"><button data-x="close">Tutup</button><button class="go" data-x="new">Submit baru</button></div>`);
 }
+let lastKey="", lastSid="";
 function fail(msg){ dlg(`<h3 id="dT">Gagal</h3><p style="color:var(--red)">${esc(msg)}</p><div class="acts"><button data-x="close">Tutup</button></div>`); }
 function send(){
   const p=payload();
@@ -407,9 +409,23 @@ function send(){
       .withFailureHandler(fin(err=>fail(err.message||err)))
       .submitOwnuse(p);
   } else if(API_URL){
-    fetch(API_URL,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(p)})
-      .then(r=>r.json()).then(fin(res=>res.ok?done(res.message):fail(res.error||"Data tidak tersimpan.")))
-      .catch(fin(()=>fail("Tidak bisa terhubung ke Google Sheet. Cek koneksi internet lalu coba lagi.")));
+    // ID unik per submit: bila dikirim ulang, server tidak akan mencatatnya dua kali
+    const key=JSON.stringify(p);
+    if(key!==lastKey){ lastKey=key; lastSid=Date.now().toString(36)+Math.random().toString(36).slice(2,8); }
+    p.sid=lastSid;
+    const body=JSON.stringify(p), MAXTRY=3, WAIT=15000;
+    const attempt=n=>{
+      const ctl=typeof AbortController!=="undefined"?new AbortController():null;
+      const t=setTimeout(()=>ctl&&ctl.abort(),WAIT);
+      fetch(API_URL,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body,signal:ctl?ctl.signal:undefined})
+        .then(r=>r.json())
+        .then(res=>{ clearTimeout(t); fin(()=>res.ok?done(res.message):fail(res.error||"Data tidak tersimpan."))(); })
+        .catch(()=>{ clearTimeout(t);
+          if(n<MAXTRY){ if(btn.isConnected) btn.innerHTML=`<span class="spin"></span>Koneksi lambat, mencoba lagi (${n+1}/${MAXTRY})…`; attempt(n+1); }
+          else fin(()=>fail("Koneksi ke Google Sheet terputus. Cek internet lalu tekan Submit lagi — data tidak akan tercatat dobel."))();
+        });
+    };
+    attempt(1);
   } else {
     done(`INI HANYA HALAMAN PREVIEW — data TIDAK dikirim ke Google Sheet. Untuk submit sungguhan, buka link Web app dari Apps Script (https://script.google.com/macros/s/.../exec).`);
   }
