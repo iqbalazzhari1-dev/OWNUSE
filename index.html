@@ -235,7 +235,7 @@ const svg=k=>`<svg viewBox="0 0 24 24" ${P} aria-hidden="true">${ICON[k]||ICON.p
 
 const GAS = typeof google!=="undefined" && google.script && google.script.run;
 // ===== Store yang terdaftar (di Apps Script dibaca dari sheet "STORE") =====
-let STORES=[{"store":"GK4006-XGDE","email":"gk4006xgde@mrdiy.com"},{"store":"GK6004-XJTL","email":"gk6004xjtl@mrdiy.com"},{"store":"GE2004-TMNI","email":"ge2004tmii@mrdiy.com"},{"store":"GE5002-LPKJ","email":"ge5002lpkj@mrdiy.com"},{"store":"GE5001-XCPG","email":"ge5001xcpg@mrdiy.com"},{"store":"GE7003-XRGG","email":"ge7003xrgg@mrdiy.com"},{"store":"GE5005-XCGR","email":"ge5005xcgr@mrdiy.com"},{"store":"JW1019-CAMN","email":"jw1019camn@mrdiy.com"},{"store":"GK4010-PDGD","email":"gk4010pdgd@mrdiy.com"}];
+let STORES=[{"store":"GK4006-XGDE","email":"gk4006xgde@mrdiy.com"},{"store":"GK6004-XJTL","email":"gk6004xjtl@mrdiy.com"},{"store":"GE2004-TMNI","email":"ge2005tmni@mrdiy.com"},{"store":"GE5002-LPKJ","email":"ge5002lpkj@mrdiy.com"},{"store":"GE5001-XCPG","email":"ge5001xcpg@mrdiy.com"},{"store":"GE7003-XRGG","email":"ge7003xrgg@mrdiy.com"},{"store":"GE5005-XCGR","email":"ge5005xcgr@mrdiy.com"},{"store":"JW1019-CAMN","email":"jw1019camn@mrdiy.com"},{"store":"GK4010-PDGD","email":"gk4010pdgd@mrdiy.com"}];
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const label=it=>it.kode+" — "+it.nama;
