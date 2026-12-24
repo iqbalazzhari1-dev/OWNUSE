@@ -2,7 +2,7 @@
 <html lang="id">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, minimum-scale=1, user-scalable=no">
 <title>Form Ownuse Store</title>
 <meta name="description" content="Form permintaan barang ownuse untuk store.">
 <meta property="og:type" content="website">
@@ -35,6 +35,7 @@ LAYOUT: pita judul (logo + judul di tengah), kartu data store, kartu daftar bara
 --tile:light-dark(#fff6c7,#2b2715);--tileInk:light-dark(#5c4a00,#ffd400)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
+html{touch-action:manipulation;-webkit-text-size-adjust:100%;text-size-adjust:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
 .top{background:var(--y);color:#1a1814;padding:22px max(3vw,14px) 66px}
 .brand{--lw:clamp(52px,12vw,120px);display:grid;grid-template-columns:var(--lw) minmax(0,1fr) var(--lw);align-items:center;gap:16px}
@@ -103,6 +104,9 @@ td.r,th.r{text-align:right;font-variant-numeric:tabular-nums}
 .acts{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;margin-top:12px}
 .spin{display:inline-block;width:16px;height:16px;border:2.5px solid currentColor;border-right-color:transparent;border-radius:50%;vertical-align:-3px;margin-right:8px;animation:sp .7s linear infinite}
 @keyframes sp{to{transform:rotate(360deg)}}
+/* logo MR DIY tipis sebagai latar */
+.wm{position:fixed;inset:0;pointer-events:none;z-index:3;background:var(--wm,none) center 58%/min(78vw,560px) no-repeat;opacity:.07}
+:root[data-theme=dark] .wm{opacity:.05}
 .okmsg{color:var(--ok);font-weight:600}
 @media(max-width:600px){
  .brand{gap:8px}.top h1{font-size:clamp(22px,6.6vw,30px)}
@@ -116,6 +120,7 @@ td.r,th.r{text-align:right;font-variant-numeric:tabular-nums}
 </style>
 </head>
 <body>
+<div class="wm" aria-hidden="true"></div>
 <header class="top">
   <div class="brand">
     <div class="logo ph" id="logo">Logo<br>MR DIY</div>
@@ -247,6 +252,14 @@ const pic=(it,cls="")=>{
 };
 let rows=[], uid=0, open=null, act=0;
 
+if(LOGO_SRC){ document.documentElement.style.setProperty("--wm",`url("${LOGO_SRC}")`); }
+// ===== kunci zoom (cubit dua jari, ketuk dua kali, Ctrl + scroll / Ctrl + +/-) =====
+["gesturestart","gesturechange","gestureend"].forEach(t=>document.addEventListener(t,e=>e.preventDefault(),{passive:false}));
+document.addEventListener("touchmove",e=>{ if(e.touches&&e.touches.length>1) e.preventDefault(); },{passive:false});
+let lastTap=0;
+document.addEventListener("touchend",e=>{ const n=Date.now(); if(n-lastTap<300 && !e.target.closest("input,select,textarea")) e.preventDefault(); lastTap=n; },{passive:false});
+document.addEventListener("wheel",e=>{ if(e.ctrlKey) e.preventDefault(); },{passive:false});
+document.addEventListener("keydown",e=>{ if((e.ctrlKey||e.metaKey)&&["+","-","=","0"].includes(e.key)) e.preventDefault(); });
 if(LOGO_SRC){ const l=$("logo"); l.className="logo"; l.innerHTML=`<img src="${esc(LOGO_SRC)}" alt="Logo MR DIY">`; }
 
 function addRow(focus=true){ rows.push({id:++uid,item:null,text:"",qty:""}); render(); const r=rows.at(-1); if(focus)setTimeout(()=>$("i"+r.id)?.focus(),0); }
